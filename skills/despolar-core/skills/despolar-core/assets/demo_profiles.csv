@@ -1,0 +1,7 @@
+profile_id,account_label,accessible_posts,checked_factual_posts,verified_false_posts,evidence_review_status
+A,Perfil A (fictício),140,100,14,REVIEWED
+B,Perfil B (fictício),120,96,6,REVIEWED
+C,Perfil C (fictício),95,18,4,REVIEWED
+D,Perfil D (fictício),100,22,5,UNREVIEWED
+E,Perfil E (fictício),100,10,0,REVIEWED
+F,Perfil F (fictício),200,50,7,REVIEWED

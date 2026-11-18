@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: despolar-api
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [api:8080]
+  - job_name: despolar-analysis-engine
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [analysis-engine:8080]
+  - job_name: despolar-analysis-worker
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [analysis-worker:8081]

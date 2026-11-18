@@ -1,0 +1,61 @@
+openapi: 3.1.0
+info:
+  title: Despolar — Engine de Análise Pré-publicação
+  version: 0.5.0
+  description: |
+    API stateless para avaliação preliminar de textos e mídias. Não persiste payloads.
+    ALLOW não representa certificação de segurança, verdade ou autorização de publicação.
+servers:
+  - url: http://127.0.0.1:3000/engine
+paths:
+  /v1/health:
+    get:
+      summary: Estado da engine
+      responses:
+        '200': {description: Serviço operacional}
+  /v1/policy:
+    get:
+      summary: Políticas, cobertura e limitações
+      responses:
+        '200': {description: Detalhes da política}
+  /v1/analyze:
+    post:
+      summary: Avaliação pré-publicação de descrição, imagem e/ou vídeo
+      description: |
+        Exige ao menos uma entrada. Arquivos são processados em tmpfs e descartados.
+        Não publica conteúdo e não verifica fatos automaticamente.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                description: {type: string, maxLength: 8000}
+                image: {type: string, format: binary, description: 'JPEG/PNG/WEBP; até 8 MiB'}
+                video: {type: string, format: binary, description: 'MP4/WEBM; até 48 MiB e 60 segundos'}
+      responses:
+        '200':
+          description: Parecer preliminar da engine
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [analysisId, decision, polarizationScore, policyRiskScore, signals, unassessed, reasons, policyVersion, contentStored, humanReviewRequired]
+                properties:
+                  analysisId: {type: string, format: uuid}
+                  evaluatedAt: {type: string, format: date-time}
+                  decision: {type: string, enum: [ALLOW, REVIEW]}
+                  polarizationScore: {type: integer, minimum: 0, maximum: 100}
+                  policyRiskScore: {type: integer, minimum: 0, maximum: 100}
+                  signals: {type: array, items: {type: object}}
+                  unassessed: {type: array, items: {type: string}}
+                  reasons: {type: array, items: {type: string}}
+                  media: {type: object}
+                  policyVersion: {type: string}
+                  contentStored: {type: boolean, enum: [false]}
+                  humanReviewRequired: {type: boolean}
+        '400': {description: Parâmetro ou mídia inválidos}
+        '413': {description: Requisição acima do limite do servidor}
+        '429': {description: Limite de concorrência}
+        '503': {description: Falha de análise; não autorizar publicação}

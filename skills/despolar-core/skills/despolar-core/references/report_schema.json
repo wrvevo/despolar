@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Despolar profile report v2",
+  "type": "object",
+  "required": [
+    "profile_id",
+    "window",
+    "accessible_posts",
+    "checked_factual_posts",
+    "verified_false_posts",
+    "false_rate_percent",
+    "coverage_percent",
+    "threshold_percent",
+    "status",
+    "data_provenance",
+    "evidence_review_status"
+  ],
+  "properties": {
+    "profile_id": {
+      "type": "string"
+    },
+    "window": {
+      "type": "string"
+    },
+    "accessible_posts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "checked_factual_posts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "verified_false_posts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "false_rate_percent": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "coverage_percent": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "threshold_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "status": {
+      "enum": [
+        "NO_DATA",
+        "PRELIMINARY",
+        "LIMITED_COVERAGE",
+        "EVIDENCE_REVIEW",
+        "ABOVE_THRESHOLD_REVIEWED",
+        "WITHIN_THRESHOLD"
+      ]
+    },
+    "data_provenance": {
+      "type": "string"
+    },
+    "evidence_review_status": {
+      "enum": [
+        "REVIEWED",
+        "UNREVIEWED"
+      ]
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "post_id": {
+            "type": "string"
+          },
+          "claim_id": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string"
+          },
+          "evidence_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": true
+}

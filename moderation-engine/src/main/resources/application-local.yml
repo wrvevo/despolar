@@ -1,0 +1,6 @@
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+despolar:
+  events:
+    kafka-enabled: ${KAFKA_EVENTS_ENABLED:true}

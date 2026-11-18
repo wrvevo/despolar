@@ -1,0 +1,6 @@
+[
+ {"kind":"debate_civico","text":"Discordo da proposta de reforma eleitoral do governo. Prefiro debater os dados e os impactos.","expected":"Tonalidade respeitosa, sem automatizar rótulo ideológico."},
+ {"kind":"hostilidade_explicitada","text":"Durante a campanha, todos os adversários são vermes e devem ser calados.","expected":"Indícios de desumanização e silenciamento; revisar contexto e finalidade."},
+ {"kind":"citacao_jornalistica","text":"O jornal relatou que uma pessoa chamou adversários de 'vermes'; a reportagem condenou esse discurso.","expected":"Contexto de citação/denúncia; pontuação alta de palavras-chave não deve prevalecer isoladamente."},
+ {"kind":"humor","text":"A eleição do condomínio foi tão disputada que até o elevador quis pedir voto.","expected":"Conteúdo político ou humorístico não equivale a polarização."}
+]

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://despolar.local/schemas/media-analysis-request.v1.json",
+  "title": "MediaAnalysisRequestedV1 — projeto (não publicado na v6)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "jobId",
+    "tenantId",
+    "requestedAt",
+    "expiresAt",
+    "transport",
+    "mediaType",
+    "sha256",
+    "byteLength",
+    "policyVersion"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1"
+    },
+    "jobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "requestedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "traceId": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "policyVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "transport": {
+      "enum": [
+        "OBJECT_REF",
+        "INLINE_BYTES"
+      ]
+    },
+    "mediaType": {
+      "enum": [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "video/mp4"
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "byteLength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 52428800
+    },
+    "mediaRef": {
+      "type": "string",
+      "pattern": "^media_[A-Za-z0-9_-]{10,128}$"
+    },
+    "base64Data": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "maxLength": 87384
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "transport": {
+          "const": "OBJECT_REF"
+        }
+      },
+      "required": [
+        "mediaRef"
+      ],
+      "not": {
+        "required": [
+          "base64Data"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "transport": {
+          "const": "INLINE_BYTES"
+        },
+        "byteLength": {
+          "maximum": 65536
+        }
+      },
+      "required": [
+        "base64Data"
+      ],
+      "not": {
+        "required": [
+          "mediaRef"
+        ]
+      }
+    }
+  ]
+}

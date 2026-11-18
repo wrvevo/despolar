@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: despolar-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:despolar}}
+    username: ${DB_USER:despolar}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:8}
+  sql:
+    init:
+      mode: always # Compatibilidade v5; migrar para Flyway antes de producao
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:0.1}
+    enabled: ${TRACING_ENABLED:false}
+  otlp:
+    tracing:
+      endpoint: ${OTLP_TRACES_ENDPOINT:http://otel-collector:4318/v1/traces}
+logging:
+  structured:
+    format:
+      console: ecs
+
+despolar:
+  monitor:
+    cron: ${MONITOR_CRON:0 0 */4 * * *}
+    timezone: ${MONITOR_TIMEZONE:UTC}
+    fingerprint-secret: ${MONITOR_FINGERPRINT_SECRET:}
+    ai:
+      enabled: ${MONITOR_AI_ENABLED:false}
+      url: ${MONITOR_AI_URL:http://analysis-engine:8080/v1/analyze}

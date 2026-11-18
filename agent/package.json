@@ -1,0 +1,11 @@
+{
+  "name": "despolar-chrome-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node agent.mjs",
+    "diagnose": "node agent.mjs --diagnose"
+  },
+  "dependencies": {"playwright-core": "^1.56.0"}
+}

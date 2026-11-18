@@ -1,0 +1,156 @@
+name: despolar-local
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-despolar}
+      POSTGRES_USER: ${DB_USER:-despolar}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+    volumes:
+      - despolar_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [private]
+  kafka:
+    image: apache/kafka:4.1.2
+    restart: unless-stopped
+    hostname: kafka
+    environment:
+      KAFKA_NODE_ID: '1'
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:9093'
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: 'PLAINTEXT://:9092,CONTROLLER://:9093'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:9092'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT'
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: '1'
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: '0'
+      KAFKA_LOG_DIRS: '/var/lib/kafka/data'
+      CLUSTER_ID: '4L6g3nShT-eMCtK--X86sw'
+    volumes:
+      - despolar_kafka:/var/lib/kafka/data
+    networks: [private]
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_NAME: ${DB_NAME:-despolar}
+      DB_USER: ${DB_USER:-despolar}
+      DB_PASSWORD: ${DB_PASSWORD}
+      MONITOR_FINGERPRINT_SECRET: ${MONITOR_FINGERPRINT_SECRET:-}
+      MONITOR_AI_ENABLED: ${AI_ENABLED:-false}
+      MONITOR_CRON: ${MONITOR_CRON:-0 0 */4 * * *}
+      TRACING_ENABLED: ${TRACING_ENABLED:-false}
+      OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+    depends_on:
+      postgres: {condition: service_healthy}
+    networks: [private]
+  analysis-engine:
+    build: ./moderation-engine
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 100
+    tmpfs:
+      - /tmp:size=192m,mode=1777
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_EVENTS_ENABLED: 'true'
+      AI_ENABLED: ${AI_ENABLED:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      TRACING_ENABLED: ${TRACING_ENABLED:-false}
+      OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+    depends_on:
+      kafka: {condition: service_started}
+    networks: [private]
+  analysis-worker:
+    build: ./analysis-worker
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      TRACING_ENABLED: ${TRACING_ENABLED:-false}
+      OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+    depends_on:
+      kafka: {condition: service_started}
+    networks: [private]
+  painel:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:3000:80'
+    depends_on: [api,analysis-engine]
+    tmpfs:
+      - /var/cache/nginx:size=128m,mode=1777
+    networks: [private]
+  pgadmin:
+    image: dpage/pgadmin4:9.9
+    profiles: [tools]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@despolar.local
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Defina PGADMIN_PASSWORD no .env}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - '127.0.0.1:5050:80'
+    depends_on: [postgres]
+    networks: [private]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [observability]
+    command: ['--config.file=/etc/prometheus/prometheus.yml','--storage.tsdb.retention.time=3d']
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks: [private]
+  grafana:
+    image: grafana/grafana:12.1.0
+    profiles: [observability]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Defina GRAFANA_PASSWORD no .env}
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+    ports:
+      - '127.0.0.1:3001:3000'
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on: [prometheus,tempo]
+    networks: [private]
+  tempo:
+    image: grafana/tempo:2.8.2
+    profiles: [observability]
+    command: ['-config.file=/etc/tempo.yml']
+    volumes:
+      - ./observability/tempo.yml:/etc/tempo.yml:ro
+      - tempo_data:/tmp/tempo
+    networks: [private]
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.132.0
+    profiles: [observability]
+    command: ['--config=/etc/otelcol/config.yaml']
+    volumes:
+      - ./observability/otel-collector.yml:/etc/otelcol/config.yaml:ro
+    depends_on: [tempo]
+    networks: [private]
+networks:
+  private: {}
+volumes:
+  despolar_db: {}
+  despolar_kafka: {}
+  prometheus_data: {}
+  grafana_data: {}
+  tempo_data: {}
